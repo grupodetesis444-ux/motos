@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Motos — Catálogo Completo (Autocontenido)</title>
+  <meta name="description" content="Catálogo autocontenido de motos de alta cilindrada. Busca, filtra, ordena y consulta detalles. Todo en un solo archivo." />
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#0ea5a4;
+      --accent2:#6366f1;
+      --text:#0f1724;
+      --radius:12px;
+      --max-width:1100px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      font-size:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45}
+    .wrap{max-width:var(--max-width);margin:0 auto;padding:20px}
+
+    header.topbar{background:#fff;padding:14px 0;border-bottom:1px solid #e6e9ef}
+    header .wrap{display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:1.15rem}
+    nav a{margin-left:14px;color:var(--muted);text-decoration:none}
+    nav a.active{color:var(--accent);font-weight:600}
+
+    .controls{display:flex;gap:12px;margin:18px 0 12px;flex-wrap:wrap;align-items:center}
+    .controls input[type="search"], .controls select, .controls button{
+      padding:10px 12px;border-radius:10px;border:1px solid #e6e9ef;background:var(--card);min-width:160px;
+    }
+    .controls .spacer{flex:1}
+
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:0 8px 30px rgba(2,6,23,0.06);display:flex;flex-direction:column;gap:8px}
+    .card img{width:100%;height:160px;object-fit:cover;border-radius:8px;background:#eef2f7}
+    .card h3{margin:0;font-size:1.05rem}
+    .meta{font-size:0.9rem;color:var(--muted)}
+    .price{font-weight:700;color:var(--accent2)}
+    .actions{display:flex;gap:8px;justify-content:flex-end}
+    .btn{padding:8px 10px;border-radius:8px;border:0;cursor:pointer}
+    .btn.primary{background:var(--accent);color:white}
+    .btn.ghost{background:transparent;border:1px solid #e6e9ef;color:var(--text)}
+    .btn.small{padding:6px 8px;font-size:0.9rem}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:60}
+    .modal.hidden{display:none}
+    .modal-content{background:var(--card);padding:18px;border-radius:12px;max-width:920px;width:94%;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+    .modal-content img{width:100%;height:360px;object-fit:cover;border-radius:8px}
+    .modal-content h2{margin-top:0}
+    .close{background:transparent;border:0;font-size:28px;line-height:1;cursor:pointer;justify-self:end}
+
+    footer.footer{margin:28px auto;text-align:center;color:var(--muted);font-size:0.95rem}
+
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#f1f5f9;color:var(--muted);font-size:0.86rem}
+
+    /* Responsive */
+    @media (max-width:900px){ .grid{grid-template-columns:repeat(2,1fr)} .modal-content{grid-template-columns:1fr} }
+    @media (max-width:600px){ .grid{grid-template-columns:1fr} .controls{flex-direction:column;align-items:stretch} .controls .spacer{order:3;height:8px} }
+
+    /* Print-friendly */
+    @media print{
+      body{background:white;color:#000}
+      .controls, .actions, .btn, .close { display:none !important; }
+      .card img { height:120px; }
+    }
+
+    /* Focus visible for accessibility */
+    :focus-visible { outline: 3px solid rgba(14,165,164,0.14); outline-offset:3px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <h1>Catálogo Completo — Motos de Alta Cilindrada</h1>
+      <nav><a href="#" class="active">Catálogo</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main">
+    <div class="controls" role="region" aria-label="Controles de búsqueda y filtros">
+      <input id="search" type="search" placeholder="Buscar por marca, modelo o descripción..." aria-label="Buscar">
+      <select id="filter-type" aria-label="Filtrar por tipo">
+        <option value="">Todas</option>
+        <option value="naked">Naked</option>
+        <option value="sport">Sport</option>
+        <option value="touring">Touring</option>
+        <option value="cruiser">Cruiser</option>
+      </select>
+      <select id="sort" aria-label="Ordenar">
+        <option value="price-desc">Precio: alto → bajo</option>
+        <option value="price-asc">Precio: bajo → alto</option>
+        <option value="cc-desc">Cilindrada: mayor → menor</option>
+        <option value="hp-desc">Potencia: mayor → menor</option>
+      </select>
+      <div class="spacer" aria-hidden="true"></div>
+      <button id="export-json" class="btn ghost" title="Descargar JSON del catálogo">Exportar JSON</button>
+      <button id="refresh" class="btn primary" title="Restablecer filtros">Restablecer</button>
+    </div>
+
+    <section id="list" class="grid" aria-live="polite" aria-label="Listado de motos">
+      <!-- tarjetas generadas por JS -->
+    </section>
+  </main>
+
+  <!-- Modal detalle -->
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="close" aria-label="Cerrar">&times;</button>
+      <div>
+        <img id="modal-img" src="" alt="" />
+      </div>
+      <div>
+        <h2 id="modal-title"></h2>
+        <p id="modal-desc" style="color:var(--muted)"></p>
+        <ul style="padding-left:18px;margin-top:8px;">
+          <li><strong>Cilindrada:</strong> <span id="modal-cc"></span> cc</li>
+          <li><strong>Potencia:</strong> <span id="modal-hp"></span> CV</li>
+          <li><strong>Precio:</strong> <span id="modal-price"></span> €</li>
+          <li><strong>Tipo:</strong> <span id="modal-type" class="badge"></span></li>
+        </ul>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="contact-btn" class="btn primary">Contactar vendedor</button>
+          <button id="print-btn" class="btn ghost">Imprimir ficha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer wrap">
+    <p>© <span id="year"></span> Catálogo de Motos — Página autocontenida</p>
+  </footer>
+
+  <script>
+    /* MOTO DATA: autocontenida. Each item includes a small SVG data-URI placeholder generated on the fly
+       so the page is fully functional sin assets externos. Edit this array to customize las motos. */
+    const MOTOS = [
+      { id: "m1", brand: "Ducati", model: "Panigale V4", type: "sport", cc: 1103, hp: 214, price: 26000, color: "#b91c1c", desc: "Deportiva V4 con electrónica de pista y acabados premium." },
+      { id: "m2", brand: "BMW", model: "R 1250 GS", type: "touring", cc: 1254, hp: 136, price: 20500, color: "#0ea5a4", desc: "Referente en aventura; cómodo para viajes largos y off-road ligero." },
+      { id: "m3", brand: "Harley-Davidson", model: "Fat Boy 114", type: "cruiser", cc: 1868, hp: 95, price: 21000, color: "#111827", desc: "Cruiser icónica con gran par motor y presencia imponente." },
+      { id: "m4", brand: "Kawasaki", model: "Z H2", type: "naked", cc: 998, hp: 200, price: 25000, color: "#0f766e", desc: "Naked con compresor: empuje contundente y diseño agresivo." },
+      { id: "m5", brand: "Yamaha", model: "MT-10", type: "naked", cc: 998, hp: 160, price: 15000, color: "#1e293b", desc: "Naked ágil con motor derivado de la YZF-R1, muy versátil." },
+      { id: "m6", brand: "Aprilia", model: "RSV4", type: "sport", cc: 1099, hp: 217, price: 24000, color: "#7c3aed", desc: "Superbike de competición, enfocada a rendimiento en circuito." }
+    ];
+
+    // Utility: generate SVG data URI placeholder for each moto (brand + model + color)
+    function makeSvgDataURI(brand, model, color) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='700' viewBox='0 0 1200 700'>
+        <rect width='100%' height='100%' fill='${color}' rx='12'/>
+        <g fill='#fff' font-family='Arial,Helvetica,sans-serif'>
+          <text x='50%' y='40%' text-anchor='middle' font-size='46' font-weight='700'>${escapeXml(brand)}</text>
+          <text x='50%' y='52%' text-anchor='middle' font-size='34'>${escapeXml(model)}</text>
+        </g>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+    function escapeXml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    // Attach generated image URIs to items (so there's no external dependency)
+    MOTOS.forEach(m => { m.img = makeSvgDataURI(m.brand, m.model, m.color || '#cbd5e1'); });
+
+    // DOM elements
+    const listEl = document.getElementById('list');
+    const searchEl = document.getElementById('search');
+    const filterEl = document.getElementById('filter-type');
+    const sortEl = document.getElementById('sort');
+    const refreshBtn = document.getElementById('refresh');
+    const exportBtn = document.getElementById('export-json');
+    const yearEl = document.getElementById('year');
+
+    yearEl && (yearEl.textContent = new Date().getFullYear());
+
+    function escHtml(s) {
+      return String(s||'').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function render(items) {
+      listEl.innerHTML = '';
+      if (!items || items.length === 0) {
+        listEl.innerHTML = '<p style="grid-column:1/-1;color:var(--muted)">No se encontraron motos.</p>';
+        return;
+      }
+      items.forEach(m => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${m.img}" alt="${escHtml(m.brand+' '+m.model)}" onerror="this.onerror=null;this.src='${fallbackDataURI()}';" />
+          <h3>${escHtml(m.brand)} ${escHtml(m.model)}</h3>
+          <div class="meta">${m.cc} cc • ${m.hp} CV</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+            <div class="price">${Number(m.price).toLocaleString()} €</div>
+            <div class="actions">
+              <button class="btn primary" data-id="${m.id}">Ver detalle</button>
+              <button class="btn ghost" data-contact="vendedor@ejemplo.com">Contacto</button>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+      // attach listeners
+      document.querySelectorAll('.btn.primary').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          openModal(MOTOS.find(x => x.id === id));
+        });
+      });
+      document.querySelectorAll('.btn.ghost[data-contact]').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const mail = e.currentTarget.getAttribute('data-contact');
+          window.location.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('Interés en moto');
+        });
+      });
+    }
+
+    function fallbackDataURI(){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='480' viewBox='0 0 800 480'><rect width='100%' height='100%' fill='#eef2f7'/><g fill='#cbd5e1' font-family='Arial' font-size='20'><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle'>Imagen no disponible</text></g></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function applyFilters(){
+      const q = (searchEl.value || '').toLowerCase().trim();
+      const type = filterEl.value;
+      const sort = sortEl.value;
+      let items = MOTOS.filter(m => {
+        const text = (m.brand + ' ' + m.model + ' ' + (m.desc||'')).toLowerCase();
+        return (!q || text.includes(q)) && (!type || m.type === type);
+      }).slice();
+
+      if (sort === 'price-desc') items.sort((a,b)=>b.price-a.price);
+      if (sort === 'price-asc') items.sort((a,b)=>a.price-b.price);
+      if (sort === 'cc-desc') items.sort((a,b)=>b.cc-a.cc);
+      if (sort === 'hp-desc') items.sort((a,b)=>b.hp-a.hp);
+
+      render(items);
+    }
+
+    // Modal logic
+    const modal = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalCC = document.getElementById('modal-cc');
+    const modalHP = document.getElementById('modal-hp');
+    const modalPrice = document.getElementById('modal-price');
+    const modalType = document.getElementById('modal-type');
+    const modalClose = document.getElementById('modal-close');
+    const contactBtn = document.getElementById('contact-btn');
+    const printBtn = document.getElementById('print-btn');
+
+    function openModal(m) {
+      if (!m) return;
+      modalImg.src = m.img;
+      modalImg.alt = m.brand + ' ' + m.model;
+      modalTitle.textContent = m.brand + ' ' + m.model;
+      modalDesc.textContent = m.desc || '';
+      modalCC.textContent = m.cc;
+      modalHP.textContent = m.hp;
+      modalPrice.textContent = Number(m.price).toLocaleString();
+      modalType.textContent = m.type;
+      contactBtn.onclick = () => window.location.href = 'mailto:vendedor@ejemplo.com?subject=' + encodeURIComponent('Interés en '+m.brand+' '+m.model);
+      printBtn.onclick = () => window.print();
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden','false');
+      modalClose.focus();
+      // trap minimal keyboard focus inside modal (basic)
+      document.addEventListener('focus', trapFocus, true);
+    }
+    function closeModal(){ modal.classList.add('hidden'); modal.setAttribute('aria-hidden','true'); document.removeEventListener('focus', trapFocus, true); }
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+
+    // Basic focus trap: ensure focus stays inside modal while open
+    function trapFocus(e){
+      if (modal.classList.contains('hidden')) return;
+      if (!modal.contains(e.target)) {
+        e.stopPropagation();
+        modalClose.focus();
+      }
+    }
+
+    // Export JSON of catalog
+    function downloadJSON(filename='motos-catalogo.json') {
+      const data = JSON.stringify(MOTOS.map(({img, color, ...rest})=>rest), null, 2);
+      const blob = new Blob([data], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 500);
+    }
+
+    // Event handlers
+    searchEl.addEventListener('input', applyFilters);
+    filterEl.addEventListener('change', applyFilters);
+    sortEl.addEventListener('change', applyFilters);
+    refreshBtn.addEventListener('click', () => { searchEl.value=''; filterEl.value=''; sortEl.value='price-desc'; applyFilters(); });
+    exportBtn.addEventListener('click', () => downloadJSON());
+
+    // Keyboard shortcuts (optional)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault(); searchEl.focus();
+      }
+    });
+
+    // Initialization
+    (function init(){
+      sortEl.value = 'price-desc';
+      applyFilters();
+    })();
+
+    // Accessibility helper: move focus to first interactive element when page loads
+    window.addEventListener('load', () => {
+      const firstBtn = document.querySelector('.btn.primary');
+      if (firstBtn) firstBtn.setAttribute('tabindex','0');
+    });
+  </script>
+</body>
+</html>
