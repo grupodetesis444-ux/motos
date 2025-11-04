@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Motos de Alta Cilindrada</title>
+  <link rel="stylesheet" href="motos.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <h1>Motos de Alta Cilindrada</h1>
+      <nav>
+        <a href="motos.html" class="active">Catálogo</a>
+        <a href="admin.html">Administración</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <section class="controls">
+      <input id="search" type="search" placeholder="Buscar por modelo o marca..." />
+      <select id="filter-type">
+        <option value="">Todas</option>
+        <option value="naked">Naked</option>
+        <option value="sport">Sport</option>
+        <option value="touring">Touring</option>
+        <option value="cruiser">Cruiser</option>
+      </select>
+      <select id="sort">
+        <option value="price-desc">Precio: alto → bajo</option>
+        <option value="price-asc">Precio: bajo → alto</option>
+        <option value="cc-desc">Cilindrada: mayor → menor</option>
+      </select>
+    </section>
+
+    <section id="list" class="grid">
+      <!-- Tarjetas generadas por JS -->
+    </section>
+  </main>
+
+  <!-- Modal de detalle -->
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-content">
+      <button id="modal-close" class="close">&times;</button>
+      <img id="modal-img" src="" alt="imagen moto" />
+      <h2 id="modal-title"></h2>
+      <p id="modal-desc"></p>
+      <ul class="meta">
+        <li><strong>Cilindrada:</strong> <span id="modal-cc"></span> cc</li>
+        <li><strong>Potencia:</strong> <span id="modal-hp"></span> CV</li>
+        <li><strong>Precio:</strong> <span id="modal-price"></span> €</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="motos.js"></script>
+</body>
+</html>
